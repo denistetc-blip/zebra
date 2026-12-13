@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zebra</title>
+<meta name="description" content="Zebra: a daily medical trivia game where the rarest correct answer wins.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#111111,#f2f2f2);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#e3e3e3,#2c2c2c);--soft:light-dark(#f3f3f3,#1c1c1c);--acc:#e0237a;--acc2:light-dark(#fde6f1,#3a1226)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button{font:600 16px Inter,sans-serif;min-height:44px;padding:0 20px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--ink);color:var(--bg);position:relative;overflow:hidden}
+.stripes{position:absolute;inset:0;background:repeating-linear-gradient(118deg,transparent 0 26px,var(--bg) 26px 40px,transparent 40px 70px,var(--bg) 70px 78px);opacity:.14;mask-image:linear-gradient(90deg,transparent 30%,#000 100%)}
+.top .wrap{position:relative;padding-block:22px 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{font-size:clamp(40px,9vw,56px);font-weight:900;letter-spacing:-.02em}
+.top h1 span{color:var(--acc)}
+.top p{margin:4px 0 0;opacity:.8;font-size:15px}
+#day{font:500 14px Inter;opacity:.8}
+</style>
+<header class="top"><div class="stripes"></div><div class="wrap"><div><h1>Zebra<span>.</span></h1><p>Hear hoofbeats? Name the zebra. Rarest correct answer wins.</p></div><div id="day"></div></div></header>
+
+<style>
+main{padding-block:22px 40px}
+.card{border:2px solid var(--ink);border-radius:16px;padding:22px;background:var(--bg)}
+.intro h2{font-size:clamp(28px,6vw,40px);font-weight:800;margin-bottom:12px}
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:18px 0}
+.tier{border-radius:10px;padding:10px 6px;text-align:center;background:var(--soft);font-size:13px}
+.tier b{display:block;font:800 16px Archivo}
+.tier.z{background:var(--ink);color:var(--bg)}.tier.o{background:var(--acc);color:#fff}
+.nick{display:grid;gap:6px;font:600 14px Inter;margin-top:4px}.nick input{max-width:320px;min-height:44px;font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+#status{font-size:13px;color:var(--mut);min-height:20px;margin-top:10px}
+</style>
+<main class="wrap">
+<section id="intro" class="card intro">
+<h2>Seven prompts. 25 seconds each. Skip the obvious.</h2>
+<p>Every prompt has dozens of right answers. Saying "vagus" or "dopamine" is correct, but it's a horse: everyone says it. The fewer players who give your answer, the more it's worth.</p>
+<div class="tiers" id="tiers"></div>
+<label class="nick">Your name on the board <input id="nick" maxlength="24" placeholder="e.g. Denis"></label>
+<div class="row"><button id="go">Play today's dive</button><button class="ghost" id="prac">Practice round</button></div>
+<p class="note">Today's seven prompts are the same for everyone. Practice rounds use random prompts and don't count toward the board.</p>
+<div id="status"></div>
+</section>
+
+<style>
+#play{display:none}
+.meta{display:flex;justify-content:space-between;font:600 14px Inter;color:var(--mut)}
+.q{font:800 clamp(26px,6vw,38px)/1.1 Archivo;margin:14px 0 18px}
+.bar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);width:100%}
+.bar.low i{background:var(--acc)}
+form{display:flex;gap:8px;margin-top:18px}
+input{flex:1;font:500 18px Inter;min-height:52px;padding:0 14px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}
+form button{min-height:52px}
+#msg{min-height:24px;margin-top:10px;font-weight:600}
+#msg.bad{color:var(--acc)}
+.shake{animation:sh .3s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.flash{margin-top:14px;border-radius:12px;padding:16px;display:none;align-items:center;gap:14px}
+.flash b{font:900 30px Archivo}
+.flash.on{display:flex}
+</style>
+<section id="play" class="card">
+<div class="meta"><span id="qn"></span><span id="secs"></span></div>
+<div class="q" id="q"></div>
+<div class="bar" id="bar"><i id="fill"></i></div>
+<form id="f" autocomplete="off"><input id="ans" placeholder="Type an answer" autocapitalize="off" spellcheck="false" aria-label="Your answer"><button>Submit</button></form>
+<div id="msg" aria-live="polite"></div>
+<div class="flash" id="flash"></div>
+</section>
+
+<style>
+#res{display:none}
+.total{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.total h2{font:900 clamp(48px,12vw,72px) Archivo}
+.total small{display:block;font:600 14px Inter;color:var(--mut)}
+.items{margin-top:18px;display:grid;gap:10px}
+.it{border:1px solid var(--line);border-radius:12px;padding:14px}
+.it .h{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.it .p{font-size:14px;color:var(--mut)}
+.it .a{font:800 20px Archivo;margin-top:4px}
+.chip{display:inline-block;font:700 12px Inter;padding:3px 9px;border-radius:99px;background:var(--soft);margin-left:6px;vertical-align:middle}
+.chip.Zebra{background:var(--ink);color:var(--bg)}.chip.Okapi{background:var(--acc);color:#fff}.chip.miss{background:transparent;border:1px solid var(--line)}
+.pts{font:800 18px Archivo;white-space:nowrap}
+.z{font-size:14px;margin-top:8px}.z b{color:var(--acc)}
+details{margin-top:6px;font-size:14px}summary{cursor:pointer;color:var(--mut)}
+.all{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.all span{background:var(--soft);border-radius:6px;padding:2px 7px;font-size:13px}
+.board{margin-top:22px}
+.board h3{font-size:22px;margin-bottom:8px}
+.lb{display:grid;gap:4px}
+.lb div{display:flex;justify-content:space-between;padding:8px 12px;border-radius:8px;background:var(--soft)}
+.lb div.me{background:var(--acc2);font-weight:600}
+</style>
+<section id="res" class="card">
+<div class="total"><div><small id="rlabel">Today's dive</small><h2 id="tot"></h2></div><div id="beat" class="p"></div></div>
+<div class="items" id="items"></div>
+<div class="board" id="board"></div>
+<div class="row"><button class="ghost" id="again">Practice round</button><button class="ghost" id="copy">Copy result</button></div>
+<p class="note">Rarity blends real player answers with starting estimates, so scores get more accurate as more people play. Answer lists are curated and may miss a valid answer.</p>
+</section>
+</main>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const P=[
+{id:'cn',q:'Name a cranial nerve',a:[[3,'Olfactory|I|1'],[5,'Optic|II|2'],[3,'Oculomotor|III|3'],[2,'Trochlear|IV|4'],[4,'Trigeminal|V|5'],[2,'Abducens|VI|6|abducent'],[4,'Facial|VII|7'],[2,'Vestibulocochlear|VIII|8|auditory|acoustic|statoacoustic'],[2,'Glossopharyngeal|IX|9'],[5,'Vagus|X|10'],[2,'Accessory|XI|11|spinal accessory'],[2,'Hypoglossal|XII|12'],[1,'Terminal nerve|0|CN 0|nervus terminalis']]},
+{id:'leg',q:'Name a muscle of the lower limb',a:[[5,'Quadriceps|quads'],[5,'Hamstrings|hamstring'],[4,'Rectus femoris'],[3,'Vastus lateralis'],[3,'Vastus medialis|VMO'],[2,'Vastus intermedius'],[3,'Sartorius'],[2,'Gracilis'],[2,'Adductor longus'],[2,'Adductor magnus'],[1,'Adductor brevis'],[1,'Pectineus'],[4,'Biceps femoris'],[3,'Semitendinosus'],[3,'Semimembranosus'],[5,'Gluteus maximus|glute max'],[3,'Gluteus medius|glute med'],[2,'Gluteus minimus'],[2,'Tensor fasciae latae|TFL|tensor fascia lata'],[2,'Iliopsoas'],[2,'Psoas major|psoas'],[1,'Iliacus'],[2,'Piriformis'],[5,'Gastrocnemius|gastroc|gastrocs'],[4,'Soleus'],[4,'Tibialis anterior'],[2,'Tibialis posterior'],[1,'Plantaris'],[1,'Popliteus'],[2,'Fibularis longus|peroneus longus'],[1,'Fibularis brevis|peroneus brevis'],[1,'Fibularis tertius|peroneus tertius'],[1,'Extensor digitorum longus'],[1,'Extensor hallucis longus'],[1,'Flexor hallucis longus'],[1,'Flexor digitorum longus'],[1,'Obturator internus'],[1,'Obturator externus'],[1,'Superior gemellus|gemellus superior'],[1,'Inferior gemellus|gemellus inferior'],[1,'Quadratus femoris'],[1,'Abductor hallucis'],[1,'Quadratus plantae'],[1,'Flexor digitorum brevis'],[1,'Extensor digitorum brevis'],[1,'Articularis genus']]},
+{id:'hand',q:'Name a bone of the hand or wrist',a:[[4,'Scaphoid|navicular'],[3,'Lunate'],[2,'Triquetrum|triquetral'],[2,'Pisiform'],[2,'Trapezium|greater multangular'],[2,'Trapezoid|lesser multangular'],[2,'Capitate'],[2,'Hamate'],[5,'Metacarpal|metacarpals'],[5,'Phalanx|phalanges|phalange'],[1,'Sesamoid|sesamoids']]},
+{id:'nt',q:'Name a neurotransmitter',a:[[5,'Dopamine'],[5,'Serotonin|5-HT|5HT'],[4,'Acetylcholine|ACh'],[4,'GABA|gamma-aminobutyric acid'],[4,'Glutamate|glutamic acid'],[4,'Norepinephrine|noradrenaline'],[3,'Epinephrine|adrenaline'],[2,'Glycine'],[2,'Histamine'],[1,'Aspartate'],[1,'Substance P'],[2,'Endorphin|endorphins|beta-endorphin'],[1,'Enkephalin|enkephalins'],[1,'Dynorphin'],[1,'Oxytocin'],[1,'Vasopressin'],[1,'Neuropeptide Y|NPY'],[1,'Nitric oxide|NO'],[1,'ATP'],[1,'Adenosine'],[1,'Anandamide'],[1,'2-AG|2-arachidonoylglycerol'],[1,'D-serine'],[1,'Orexin|hypocretin'],[1,'Somatostatin'],[1,'Cholecystokinin|CCK']]},
+{id:'asm',q:'Name an antiseizure medication',a:[[4,'Valproate|valproic acid|Depakote|divalproex'],[4,'Levetiracetam|Keppra'],[4,'Carbamazepine|Tegretol'],[4,'Phenytoin|Dilantin'],[4,'Lamotrigine|Lamictal'],[3,'Phenobarbital|phenobarb'],[3,'Topiramate|Topamax'],[2,'Clobazam|Onfi'],[1,'Stiripentol|Diacomit'],[1,'Fenfluramine|Fintepla'],[2,'Cannabidiol|CBD|Epidiolex'],[2,'Oxcarbazepine|Trileptal'],[2,'Ethosuximide|Zarontin'],[3,'Gabapentin|Neurontin'],[2,'Pregabalin|Lyrica'],[2,'Lacosamide|Vimpat'],[1,'Zonisamide'],[2,'Clonazepam|Klonopin|Rivotril'],[2,'Diazepam|Valium'],[2,'Lorazepam|Ativan'],[1,'Midazolam'],[1,'Brivaracetam|Briviact'],[1,'Perampanel|Fycompa'],[1,'Cenobamate|Xcopri'],[1,'Rufinamide|Banzel'],[1,'Vigabatrin|Sabril'],[1,'Felbamate'],[1,'Primidone'],[1,'Tiagabine'],[1,'Eslicarbazepine|Aptiom'],[1,'Acetazolamide'],[1,'Ganaxolone'],[1,'Everolimus'],[1,'Sulthiame']]},
+{id:'gene',q:'Name a gene linked to epilepsy',a:[[5,'SCN1A'],[3,'SCN2A'],[2,'SCN8A'],[1,'SCN1B'],[2,'KCNQ2'],[1,'KCNQ3'],[2,'CDKL5'],[2,'STXBP1'],[2,'PCDH19'],[2,'SLC2A1|GLUT1'],[2,'TSC1'],[2,'TSC2'],[2,'MECP2'],[1,'DEPDC5'],[1,'GABRG2'],[1,'GABRA1'],[1,'KCNT1'],[1,'SYNGAP1'],[1,'CHD2'],[1,'LGI1'],[1,'ARX'],[1,'FOXG1'],[1,'UBE3A'],[1,'HCN1'],[1,'GRIN2A'],[1,'GRIN2B'],[1,'CACNA1A'],[1,'KCNA2'],[1,'NPRL2'],[1,'NPRL3'],[1,'ALDH7A1'],[1,'PRRT2'],[1,'SLC6A1'],[1,'CHRNA4'],[1,'DNM1'],[1,'KCNB1'],[1,'PNPO']]},
+{id:'heart',q:'Name a structure of the heart',a:[[5,'Left ventricle|LV'],[4,'Right ventricle|RV'],[4,'Left atrium|LA'],[4,'Right atrium|RA'],[5,'Aorta'],[4,'Mitral valve|mitral|bicuspid valve'],[4,'Tricuspid valve|tricuspid'],[3,'Aortic valve'],[3,'Pulmonary valve|pulmonic valve'],[3,'Interventricular septum|septum'],[1,'Interatrial septum'],[3,'Sinoatrial node|SA node|SAN'],[3,'Atrioventricular node|AV node|AVN'],[2,'Bundle of His|His bundle'],[1,'Bundle branches|left bundle branch|right bundle branch'],[2,'Purkinje fibers|Purkinje fibres|Purkinje'],[2,'Chordae tendineae|chordae'],[2,'Papillary muscle|papillary muscles'],[2,'Pericardium'],[2,'Myocardium'],[1,'Endocardium'],[1,'Epicardium'],[2,'Superior vena cava|SVC'],[2,'Inferior vena cava|IVC'],[3,'Pulmonary artery|pulmonary trunk'],[2,'Pulmonary vein|pulmonary veins'],[1,'Coronary sinus'],[1,'Left anterior descending|LAD'],[1,'Right coronary artery|RCA'],[1,'Circumflex artery|circumflex|LCx'],[1,'Left main coronary artery|left main'],[1,'Fossa ovalis'],[1,'Trabeculae carneae'],[1,'Moderator band|septomarginal trabecula'],[1,'Auricle|atrial appendage|left atrial appendage'],[1,'Crista terminalis'],[1,'Ligamentum arteriosum'],[1,'Pectinate muscles']]},
+{id:'brain',q:'Name a region or structure of the brain',a:[[5,'Frontal lobe|frontal'],[4,'Parietal lobe|parietal'],[4,'Temporal lobe|temporal'],[4,'Occipital lobe|occipital'],[5,'Cerebellum'],[3,'Brainstem|brain stem'],[3,'Medulla oblongata|medulla'],[3,'Pons'],[2,'Midbrain|mesencephalon'],[3,'Thalamus'],[3,'Hypothalamus'],[4,'Hippocampus'],[4,'Amygdala'],[2,'Insula|insular cortex'],[2,'Cingulate gyrus|cingulate cortex|anterior cingulate'],[3,'Corpus callosum'],[2,'Basal ganglia'],[1,'Caudate nucleus|caudate'],[1,'Putamen'],[1,'Globus pallidus'],[2,'Substantia nigra'],[1,'Nucleus accumbens'],[3,'Prefrontal cortex|PFC'],[2,'Primary motor cortex|motor cortex|precentral gyrus|M1'],[1,'Somatosensory cortex|postcentral gyrus|S1'],[2,"Broca's area|Broca area"],[2,"Wernicke's area|Wernicke area"],[2,'Limbic system'],[1,'Fornix'],[1,'Mammillary bodies'],[1,'Pituitary gland|pituitary'],[1,'Pineal gland|pineal'],[1,'Claustrum'],[1,'Subthalamic nucleus|STN'],[1,'Entorhinal cortex'],[1,'Red nucleus'],[1,'Locus coeruleus'],[1,'Superior colliculus'],[1,'Inferior colliculus'],[1,'Cuneus'],[1,'Precuneus'],[1,'Fusiform gyrus'],[1,'Angular gyrus'],[1,'Supramarginal gyrus'],[1,'Corpus striatum|striatum'],[1,'Ventricles|lateral ventricle|fourth ventricle|third ventricle'],[1,'Septum pellucidum'],[1,'Reticular formation']]},
+{id:'shoulder',q:'Name a muscle that moves the shoulder or scapula',a:[[4,'Supraspinatus'],[4,'Infraspinatus'],[3,'Teres minor'],[3,'Subscapularis'],[5,'Deltoid|deltoids|delts'],[4,'Trapezius|traps'],[2,'Teres major'],[3,'Latissimus dorsi|lats|lat'],[3,'Pectoralis major|pec major'],[2,'Pectoralis minor|pec minor'],[2,'Serratus anterior'],[2,'Rhomboid major'],[1,'Rhomboid minor'],[2,'Rhomboids|rhomboid'],[2,'Levator scapulae'],[1,'Coracobrachialis'],[2,'Biceps brachii|biceps'],[1,'Triceps brachii|triceps'],[1,'Subclavius'],[1,'Omohyoid']]},
+{id:'cardio',q:'Name a measure of cardiovascular function',a:[[5,'Heart rate|HR|pulse'],[5,'Blood pressure|BP'],[3,'Stroke volume|SV'],[4,'Cardiac output|CO|Q'],[3,'Ejection fraction|EF|LVEF'],[2,'Heart rate variability|HRV'],[2,'VO2 max|VO2max|maximal oxygen uptake|VO2 peak'],[2,'Mean arterial pressure|MAP'],[2,'Systolic blood pressure|systolic|SBP'],[2,'Diastolic blood pressure|diastolic|DBP'],[1,'Pulse pressure'],[1,'Total peripheral resistance|TPR|systemic vascular resistance|SVR'],[1,'End-diastolic volume|EDV|preload'],[1,'End-systolic volume|ESV'],[1,'Afterload'],[1,'QT interval|QTc'],[1,'PR interval'],[1,'QRS duration|QRS'],[1,'Baroreflex sensitivity|BRS'],[1,'Pulse wave velocity|PWV'],[1,'RR interval'],[1,'Ankle-brachial index|ABI'],[1,'Rate pressure product|double product'],[1,'Heart rate recovery|HRR'],[1,'Flow-mediated dilation|FMD'],[1,'Cardiac index'],[1,'Oxygen pulse|O2 pulse']]},
+{id:'gait',q:'Name a spatiotemporal gait parameter',a:[[4,'Cadence|steps per minute'],[4,'Stride length'],[4,'Step length'],[5,'Gait speed|walking speed|gait velocity|velocity|speed'],[2,'Step width|base of support'],[3,'Stance time|stance phase|stance'],[3,'Swing time|swing phase|swing'],[2,'Double support time|double support|double limb support'],[1,'Single support time|single support|single limb support'],[2,'Stride time'],[1,'Step time'],[1,'Foot progression angle|foot angle|toe out angle'],[1,'Stride time variability|gait variability|stride variability'],[1,'Gait asymmetry|symmetry index|step asymmetry'],[1,'Stance-to-swing ratio|stance swing ratio'],[1,'Step count|steps'],[1,'Minimum toe clearance|toe clearance'],[1,'Stride width']]},
+{id:'seiz',q:'Name a seizure type',a:[[5,'Tonic-clonic|grand mal|generalized tonic-clonic|GTC|GTCS'],[4,'Absence|petit mal|typical absence'],[4,'Focal|partial'],[3,'Myoclonic'],[2,'Atonic|drop attack|drop seizure'],[2,'Tonic'],[2,'Clonic'],[3,'Febrile|febrile seizure'],[2,'Status epilepticus|status'],[2,'Infantile spasms|epileptic spasms|spasms'],[1,'Focal impaired awareness|complex partial'],[1,'Focal aware|simple partial'],[1,'Focal to bilateral tonic-clonic|secondarily generalized'],[1,'Gelastic'],[1,'Dacrystic'],[1,'Hemiclonic'],[1,'Atypical absence'],[1,'Myoclonic-atonic|myoclonic astatic'],[1,'Eyelid myoclonia'],[1,'Myoclonic absence'],[1,'Reflex seizure|reflex|photosensitive'],[1,'Versive'],[1,'Hypermotor|hyperkinetic'],[1,'Autonomic seizure|autonomic'],[1,'Hemiclonic status'],[1,'Obscuration status']]},
+{id:'horm',q:'Name a hormone',a:[[5,'Insulin'],[4,'Cortisol'],[4,'Testosterone'],[4,'Estrogen|oestrogen|estradiol'],[3,'Thyroxine|T4'],[3,'Glucagon'],[3,'Growth hormone|GH|somatotropin|HGH'],[3,'Oxytocin'],[3,'Melatonin'],[2,'Progesterone'],[2,'Leptin'],[2,'Ghrelin'],[2,'Aldosterone'],[2,'Antidiuretic hormone|ADH|vasopressin'],[2,'Thyroid-stimulating hormone|TSH|thyrotropin'],[2,'Prolactin'],[1,'Follicle-stimulating hormone|FSH'],[1,'Luteinizing hormone|LH'],[1,'Adrenocorticotropic hormone|ACTH|corticotropin'],[1,'Parathyroid hormone|PTH'],[1,'Calcitonin'],[1,'Triiodothyronine|T3'],[1,'Erythropoietin|EPO'],[1,'Gonadotropin-releasing hormone|GnRH'],[1,'Corticotropin-releasing hormone|CRH'],[1,'Somatostatin'],[1,'IGF-1|insulin-like growth factor'],[1,'Atrial natriuretic peptide|ANP'],[1,'DHEA'],[1,'Secretin'],[1,'Cholecystokinin|CCK'],[1,'Gastrin'],[1,'Calcitriol|vitamin D3'],[1,'Inhibin'],[1,'Relaxin'],[1,'hCG|human chorionic gonadotropin'],[2,'Adrenaline|epinephrine'],[1,'Noradrenaline|norepinephrine'],[1,'Adiponectin'],[1,'Thyrotropin-releasing hormone|TRH'],[1,'Incretin|GLP-1']]},
+{id:'neuron',q:'Name a part of a neuron',a:[[5,'Axon'],[5,'Dendrite|dendrites'],[4,'Cell body|soma|perikaryon'],[4,'Myelin sheath|myelin'],[3,'Axon terminal|synaptic terminal|terminal bouton|bouton|terminal button|synaptic knob'],[3,'Nucleus'],[3,'Node of Ranvier|nodes of Ranvier'],[2,'Axon hillock'],[1,'Axon initial segment|initial segment|AIS'],[2,'Synapse'],[1,'Dendritic spine|spines'],[1,'Nissl bodies|Nissl substance'],[1,'Synaptic vesicle|vesicles'],[1,'Microtubules'],[1,'Neurofilaments|neurofilament'],[1,'Mitochondria'],[1,'Axon collateral|collateral'],[1,'Presynaptic membrane'],[1,'Postsynaptic density|PSD'],[1,'Telodendria'],[1,'Nucleolus'],[1,'Golgi apparatus|golgi'],[1,'Axolemma'],[1,'Axoplasm']]}
+];
+const FILL=new Set('the a an muscle muscles nerve nerves bone bones lobe of cranial cn gene hormone seizure seizures type my'.split(' '));
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/['’]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(w=>w&&!FILL.has(w)).join(' ');
+P.forEach(p=>{p.a=p.a.map(([w,s])=>{const k=s.split('|');return{w,name:k[0],keys:[...new Set(k.map(norm).filter(Boolean))]}});p.W=p.a.reduce((t,x)=>t+x.w,0)});
+const lev=(a,b)=>{let r=Array.from({length:b.length+1},(_,i)=>i);for(let i=1;i<=a.length;i++){let p=r[0];r[0]=i;for(let j=1;j<=b.length;j++){const t=r[j];r[j]=Math.min(r[j]+1,r[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return r[b.length]};
+const match=(p,raw)=>{const n=norm(raw);if(!n)return null;let best=null,bd=99;for(const x of p.a)for(const k of x.keys){if(k===n)return x;const th=k.length<=4?0:k.length<=7?1:k.length<=13?2:3;if(Math.abs(k.length-n.length)>th)continue;const d=lev(n,k);if(d<=th&&d<bd){bd=d;best=x}}return best};
+const T=[[.2,'Horse',10],[.1,'Pony',25],[.04,'Mule',50],[.01,'Zebra',80],[0,'Okapi',100]];
+const tierOf=s=>T.find(t=>s>=t[0]);
+const K=10;
+let counts={},totals={},board=[],mine=null,db=null,uid=null;
+const share=(p,name)=>{const x=p.a.find(a=>a.name===name);const prior=x?x.w/p.W:0;const c=(counts[p.id]||{})[name]||0,n=totals[p.id]||0;return (c+K*prior)/(n+K)};
+const pct=s=>s<.01?'<1%':Math.round(s*100)+'%';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const d0=new Date();const DAY=`${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
+$('#day').textContent=d0.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+const hash=s=>{let h=1779033703;for(const c of s)h=Math.imul(h^c.charCodeAt(0),3432918353)>>>0;return h};
+const rng=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const pick=r=>{const i=P.map((_,k)=>k);for(let k=i.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[i[k],i[j]]=[i[j],i[k]]}return i.slice(0,7)};
+const TODAY=pick(rng(hash('zebra'+DAY)));
+$('#tiers').innerHTML=T.map((t,i)=>`<div class="tier ${i==3?'z':i==4?'o':''}"><b>${t[1]}</b>${i==0?'20%+':i==4?'under 1%':Math.round(t[0]*100)+'%+'}<br>${t[2]} pts</div>`).join('');
+const status=t=>$('#status').textContent=t;
+try{const l=localStorage.getItem('zebra-'+DAY);if(l)mine=JSON.parse(l)}catch(e){}
+
+let mode,list,i,res,timer,left,busy;
+const show=id=>['intro','play','res'].forEach(s=>$('#'+s).style.display=s===id?'block':'none');
+function start(m){mode=m;list=m==='daily'?TODAY:pick(Math.random);i=0;res=[];show('play');ask()}
+function ask(){
+ const p=P[list[i]];busy=false;
+ $('#qn').textContent=`${mode==='daily'?'Dive':'Practice'} · ${i+1} of 7`;$('#q').textContent=p.q;
+ $('#msg').textContent='';$('#msg').className='';$('#flash').className='flash';$('#ans').value='';$('#ans').disabled=false;
+ $('#ans').focus();left=25;tick();clearInterval(timer);const t0=Date.now();
+ timer=setInterval(()=>{left=25-(Date.now()-t0)/1000;if(left<=0){left=0;tick();done(null)}else tick()},100);
+}
+function tick(){$('#fill').style.width=(left/25*100)+'%';$('#secs').textContent=Math.ceil(left)+'s';$('#bar').className='bar'+(left<6?' low':'')}
+function done(x){
+ if(busy)return;busy=true;clearInterval(timer);$('#ans').disabled=true;
+ const p=P[list[i]];let r;
+ if(x){const s=share(p,x.name),t=tierOf(s);r={pid:p.id,name:x.name,s,tier:t[1],pts:t[2]};
+  $('#flash').innerHTML=`<b>${t[1]}</b><span>${esc(x.name)} · about ${pct(s)} of players · +${t[2]}</span>`;
+  $('#flash').style.background=t[1]==='Okapi'?'var(--acc)':t[1]==='Zebra'?'var(--ink)':'var(--soft)';$('#flash').style.color=t[1]==='Okapi'?'#fff':t[1]==='Zebra'?'var(--bg)':'var(--ink)';}
+ else{r={pid:p.id,name:null,s:0,tier:'miss',pts:0};$('#flash').innerHTML='<b>Time</b><span>No answer · +0</span>';$('#flash').style.background='var(--soft)';$('#flash').style.color='var(--ink)'}
+ $('#flash').className='flash on';res.push(r);
+ setTimeout(()=>{i++;if(i<7)ask();else finish()},x?1500:1200);
+}
+$('#f').addEventListener('submit',e=>{e.preventDefault();if(busy)return;const v=$('#ans').value;if(!v.trim())return;
+ const x=match(P[list[i]],v);
+ if(x)done(x);else{$('#msg').textContent='Not on the list. Try another.';$('#msg').className='bad';const f=$('#f');f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');$('#ans').select()}});
+function finish(){
+ const score=res.reduce((t,r)=>t+r.pts,0);
+ if(mode==='daily'){const rec={score,answers:{},pts:{}};res.forEach(r=>{rec.answers[r.pid]=r.name;rec.pts[r.pid]=r.pts});mine=rec;save(rec)}
+ render(res,score,mode);
+}
+function fromRec(rec){return TODAY.map(k=>{const p=P[k],n=rec.answers?.[p.id]||null;const s=n?share(p,n):0;return{pid:p.id,name:n,s,tier:n?tierOf(s)[1]:'miss',pts:Number(rec.pts?.[p.id])||0}})}
+let last=null;
+function render(rs,score,m){
+ last={rs,score,m};show('res');
+ $('#rlabel').textContent=m==='daily'?"Today's dive":'Practice round';$('#tot').textContent=score;
+ $('#items').innerHTML=rs.map(r=>{const p=P.find(q=>q.id===r.pid);
+  const z=p.a.filter(a=>a.name!==r.name).map(a=>({n:a.name,s:share(p,a.name)})).sort((a,b)=>a.s-b.s).slice(0,3).map(a=>esc(a.n)).join(', ');
+  const all=[...p.a].sort((a,b)=>share(p,b.name)-share(p,a.name)).map(a=>`<span>${esc(a.name)} · ${pct(share(p,a.name))}</span>`).join('');
+  return `<div class="it"><div class="h"><span class="p">${esc(p.q)}</span><span class="pts">+${r.pts}</span></div>
+  <div class="a">${r.name?esc(r.name):'No answer'}<span class="chip ${r.tier}">${r.tier==='miss'?'Missed':r.tier}</span></div>
+  ${r.name?`<div class="p">About ${pct(r.s)} of players say this</div>`:''}
+  <div class="z">Zebras you could have named: <b>${z}</b></div>
+  <details><summary>All ${p.a.length} accepted answers</summary><div class="all">${all}</div></details></div>`}).join('');
+ drawBoard();
+}
+async function drawBoard(){
+ const el=$('#board');
+ if(!last||last.m!=='daily'){el.innerHTML='';$('#beat').textContent='';return}
+ if(!db){el.innerHTML='';$('#beat').textContent='';return}
+ const b=[...board].sort((a,c)=>c.score-a.score);
+ if(!b.length){el.innerHTML='';return}
+ const me=last.score,beat=b.filter(x=>x.score<me).length;
+ $('#beat').textContent=b.length>1?`You beat ${beat} of ${b.length-1} other players today`:'First player today';
+  el.innerHTML='<h3>Today’s board</h3><div class="lb"></div>';
+ const lb=el.querySelector('.lb');
+ b.slice(0,10).forEach((x,k)=>{const d=document.createElement('div');if(x.id===uid)d.className='me';const a=document.createElement('span');a.textContent=`${k+1}. ${x.id===uid?'You':(x.name||'Someone')}`;const s=document.createElement('span');s.textContent=x.score;d.append(a,s);lb.append(d)});
+}
+async function save(rec){
+ try{localStorage.setItem('zebra-'+DAY,JSON.stringify(rec))}catch(e){}
+ if(!db)return;
+ const name=($('#nick').value||'').trim().slice(0,24);try{localStorage.setItem('zebra-nick',name)}catch(e){}
+ const {error}=await db.from('plays').insert({player:uid,day:DAY,name,score:rec.score,answers:rec.answers,pts:rec.pts});
+ if(error&&error.code!=='23505')status('Your score couldn\u2019t be saved to the shared board.');
+ await load();
+}
+$('#go').addEventListener('click',()=>{if(mine)render(fromRec(mine),Number(mine.score)||0,'daily');else start('daily')});
+$('#prac').addEventListener('click',()=>start('practice'));
+$('#again').addEventListener('click',()=>start('practice'));
+$('#copy').addEventListener('click',async()=>{if(!last)return;const icon={Horse:'🐴',Pony:'🐎',Mule:'🫏',Zebra:'🦓',Okapi:'💎',miss:'⬜'};
+ const t=`Zebra ${last.m==='daily'?DAY:'practice'}: ${last.score}\n${last.rs.map(r=>icon[r.tier]).join('')}`;
+ try{await navigator.clipboard.writeText(t);$('#copy').textContent='Copied'}catch(e){$('#copy').textContent='Copy failed'}setTimeout(()=>$('#copy').textContent='Copy result',1600)});
+if(mine)$('#go').textContent="See today's result";
+
+try{uid=localStorage.getItem('zebra-id');if(!uid){uid=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2));localStorage.setItem('zebra-id',uid)};$('#nick').value=localStorage.getItem('zebra-nick')||''}catch(e){uid=String(Math.random()).slice(2)}
+async function load(){
+ const all=[];
+ for(let from=0;;from+=1000){
+  const {data,error}=await db.from('plays').select('player,day,name,score,answers,pts').range(from,from+999);
+  if(error){status('Couldn\u2019t load other players\u2019 answers. Rarity uses estimates.');return}
+  all.push(...data);if(data.length<1000)break;
+ }
+ counts={};totals={};board=[];
+ for(const r of all){const a=r.answers||{};
+  for(const pid in a){const n=a[pid];if(typeof n!=='string')continue;(counts[pid]??={})[n]=(counts[pid][n]||0)+1;totals[pid]=(totals[pid]||0)+1}
+  if(r.day===DAY)board.push({id:r.player,name:String(r.name||''),score:Number(r.score)||0});
+  if(r.player===uid&&r.day===DAY&&!mine){mine={score:r.score,answers:r.answers,pts:r.pts};$('#go').textContent="See today's result"}}
+ const n=board.length;status(n?`${n} ${n===1?'player has':'players have'} dived today.`:'No one has played today yet. Be the first.');
+ if(last&&$('#res').style.display==='block')drawBoard();
+}
+const C=window.ZEBRA_CONFIG||{};
+if(C.supabaseUrl&&C.supabaseKey&&window.supabase){db=window.supabase.createClient(C.supabaseUrl,C.supabaseKey);status('Loading other players\u2019 answers\u2026');load()}
+else status('Playing solo: rarity uses starting estimates until a database is connected.');
+}
+</script>
+</body>
+</html>
